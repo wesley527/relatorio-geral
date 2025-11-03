@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>🚀 Dashboard Relatório Geral</title>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root{
+    --bg:#020305;
+    --panel:#071218;
+    --accent:#00f0ff;
+    --accent-2:#00ffb3;
+    --pink:#ff00d4;
+    --glass:rgba(255,255,255,0.03);
+    --card-radius:14px;
+    --muted:#9fb0bf;
+    color: #dff8fb;
+    font-family: 'Poppins', system-ui, -apple-system, Roboto, 'Segoe UI', sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:
+    radial-gradient(900px 400px at 10% 6%, #071018 0%, #040405 30%, #020203 100%);
+    -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1400px;margin:18px auto;padding:18px;display:flex;flex-direction:column;gap:18px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .title{display:flex;flex-direction:column}
+  h1{margin:0;color:var(--accent);font-size:28px;text-shadow:0 0 18px rgba(0,240,255,0.12),0 0 20px rgba(138,43,226,0.06)}
+  .subtitle{font-size:13px;color:var(--muted)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;color:var(--accent);cursor:pointer}
+  .tab.active{background:linear-gradient(90deg,rgba(0,240,255,0.06),rgba(138,43,226,0.04));box-shadow:0 10px 30px rgba(0,0,0,0.6),0 0 22px rgba(0,240,255,0.06);border-color:rgba(0,240,255,0.2)}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{padding:8px 12px;border-radius:10px;border:none;cursor:pointer;background:rgba(0,240,255,0.06);color:var(--accent);font-weight:700}
+  .btn.positive{background:var(--accent);color:#002;padding:8px 12px}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+  .content{display:flex;flex-direction:column;gap:18px}
+
+  /* cards */
+  .panel{background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.02));padding:18px;border-radius:var(--card-radius);border:1px solid rgba(255,255,255,0.03);box-shadow:0 10px 40px rgba(0,0,0,0.6)}
+  .row{display:flex;gap:18px;align-items:stretch;flex-wrap:nowrap}
+  .chart-card{flex:1;min-width:220px;padding:16px;border-radius:12px;background:linear-gradient(180deg,rgba(0,0,0,0.15), rgba(255,255,255,0.01));border:1px solid rgba(0,240,255,0.04);position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+  .chart-card h3{margin:0 0 8px 0;color:var(--accent);font-size:15px}
+  canvas{width:100% !important; height:260px !important; display:block}
+
+  /* summary table */
+  .editor{margin-top:6px}
+  .editor h2{color:var(--accent);text-align:center;margin:0 0 14px 0}
+  table{width:100%;border-collapse:collapse;color:#cfeffd}
+  th,td{padding:12px;border-bottom:1px solid rgba(255,255,255,0.03);font-size:14px}
+  th{color:rgba(180,250,255,0.9);text-transform:uppercase;font-weight:700}
+  td input[type=number]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,240,255,0.08);background:transparent;color:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+  .center{text-align:center}
+  .muted{color:var(--muted);font-size:13px}
+  .btn-row{display:flex;justify-content:center;margin-top:12px}
+
+  /* unit pages */
+  .unit-page{display:none;gap:18px}
+  .unit-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .unit-title{font-size:22px;color:var(--accent)}
+  .unit-top{display:flex;gap:18px;flex-wrap:wrap}
+  .unit-top .chart-card{min-width:240px;flex:1}
+  .unit-bottom{margin-top:12px;padding:0}
+
+  /* forms */
+  .form-row{display:flex;gap:8px;align-items:center}
+  .form-row input[type=text]{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+
+  /* small screens */
+  @media(max-width:1100px){ .row{flex-direction:column} .unit-top{flex-direction:column} .chart-card canvas{height:220px !important} }
+  @media(max-width:680px){ .tabs{justify-content:center} header{align-items:flex-start} canvas{height:200px !important} table th,table td{padding:8px;font-size:13px} }
+
+  footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+  /* modal simple */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:60}
+  .modal{background:linear-gradient(180deg, #071216, #041018);border-radius:10px;padding:18px;border:1px solid rgba(0,240,255,0.06);width:360px;max-width:94%}
+  .modal h4{margin:0 0 10px;color:var(--accent)}
+  .modal .row{flex-direction:column}
+  .small-note{font-size:12px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>RELATÓRIO GERAL - AVANCE CURSOS / ULTRA CURSOS - DASHBOARD </h1>
+        <div class="subtitle">Painel integrado — edite valores e atualize o relatório geral automaticamente</div>
+      </div>
+
+      <div class="controls">
+        <div id="tabs" class="tabs"></div>
+        <button id="addCityBtn" class="btn">+ Adicionar Cidade</button>
+        <button id="addMonthBtn" class="btn">+ Adicionar Mês</button>
+        <button id="resetBtn" class="btn ghost">Resetar Dados</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- GENERAL PAGE -->
+      <section id="page-geral" class="panel page-active">
+        <div class="row" id="general-charts">
+          <div class="chart-card">
+            <h3>Comparativo de Visitas</h3>
+            <canvas id="genVisitas"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Comparativo de Matrículas</h3>
+            <canvas id="genMatriculas"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Comparativo de Faturamento (R$)</h3>
+            <canvas id="genFaturamento"></canvas>
+          </div>
+        </div>
+
+        <div class="editor" style="margin-top:18px;">
+          <h2>Editar Dados das Unidades (Totais serão recalculados a partir dos meses)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:30%">Unidade</th>
+                <th style="width:20%">Visitas (total)</th>
+                <th style="width:20%">Matrículas (total)</th>
+                <th style="width:30%">Faturamento (total R$)</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTable"></tbody>
+          </table>
+          <div class="btn-row"><button class="btn positive" id="updateAllBtn">Atualizar Gráficos</button></div>
+        </div>
+      </section>
+
+      <!-- UNIT PAGES (injected by JS) -->
+      <section id="units-container"></section>
+
+      <!-- Modals -->
+      <div class="modal-back" id="modalBack">
+        <div class="modal" id="modalBox">
+          <h4 id="modalTitle">Adicionar Cidade</h4>
+          <div class="row" style="gap:8px">
+            <input type="text" id="modalInputName" placeholder="Nome da cidade (ex: NOVA-PE)">
+            <input type="text" id="modalInputKey" placeholder="Chave (ex: NOVA) - sem espaços">
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+            <button class="btn ghost" id="modalCancel">Cancelar</button>
+            <button class="btn positive" id="modalOk">Adicionar</button>
+          </div>
+          <div class="small-note" id="modalNote"></div>
+        </div>
+      </div>
+
+    </main>
+
+    <footer>Desenvolvido por MIND M4RKETING — Dashboard 3D •</footer>
+  </div>
+
+<script>
+/* ======= Dados iniciais (MAIO - SET). Já inclui OUT, NOV, DEZ com 0 para cada cidade. ======= */
+const DEFAULT_UNITS = [
+  { key:'ARAPIRACA', label:'ARAPIRACA-AL', months:[
+      {m:'MAIO', visitas:238, matriculas:58, faturamento:12843},
+      {m:'JUNHO', visitas:160, matriculas:29, faturamento:6345},
+      {m:'JULHO', visitas:203, matriculas:37, faturamento:7782},
+      {m:'AGOSTO', visitas:221, matriculas:33, faturamento:7785},
+      {m:'SETEMBRO', visitas:176, matriculas:33, faturamento:8138},
+      {m:'OUTUBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'NOVEMBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'DEZEMBRO', visitas:0, matriculas:0, faturamento:0}
+    ]},
+  { key:'ESCADA', label:'ESCADA-PE', months:[
+      {m:'MAIO', visitas:192, matriculas:51, faturamento:11487},
+      {m:'JUNHO', visitas:148, matriculas:37, faturamento:7927},
+      {m:'JULHO', visitas:120, matriculas:28, faturamento:6100},
+      {m:'AGOSTO', visitas:181, matriculas:64, faturamento:16259},
+      {m:'SETEMBRO', visitas:170, matriculas:61, faturamento:22535},
+      {m:'OUTUBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'NOVEMBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'DEZEMBRO', visitas:0, matriculas:0, faturamento:0}
+    ]},
+  { key:'CARUARU', label:'CARUARU-PE', months:[
+      {m:'MAIO', visitas:223, matriculas:80, faturamento:18771},
+      {m:'JUNHO', visitas:143, matriculas:44, faturamento:9336},
+      {m:'JULHO', visitas:233, matriculas:46, faturamento:10841},
+      {m:'AGOSTO', visitas:203, matriculas:40, faturamento:9101},
+      {m:'SETEMBRO', visitas:163, matriculas:28, faturamento:7366},
+      {m:'OUTUBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'NOVEMBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'DEZEMBRO', visitas:0, matriculas:0, faturamento:0}
+    ]},
+  { key:'PALMARES', label:'PALMARES-PE', months:[
+      {m:'MAIO', visitas:250, matriculas:63, faturamento:16574},
+      {m:'JUNHO', visitas:200, matriculas:51, faturamento:13278},
+      {m:'JULHO', visitas:197, matriculas:50, faturamento:12702},
+      {m:'AGOSTO', visitas:177, matriculas:68, faturamento:16650},
+      {m:'SETEMBRO', visitas:160, matriculas:54, faturamento:14250},
+      {m:'OUTUBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'NOVEMBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'DEZEMBRO', visitas:0, matriculas:0, faturamento:0}
+    ]},
+  { key:'VITORIA', label:'VITÓRIA-PE', months:[
+      {m:'MAIO', visitas:274, matriculas:46, faturamento:10892},
+      {m:'JUNHO', visitas:316, matriculas:39, faturamento:7781},
+      {m:'JULHO', visitas:332, matriculas:44, faturamento:8788},
+      {m:'AGOSTO', visitas:235, matriculas:28, faturamento:7210},
+      {m:'SETEMBRO', visitas:290, matriculas:56, faturamento:14250},
+      {m:'OUTUBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'NOVEMBRO', visitas:0, matriculas:0, faturamento:0},
+      {m:'DEZEMBRO', visitas:0, matriculas:0, faturamento:0}
+    ]}
+];
+
+const STORAGE_KEY = 'futurista_dashboard_v1';
+
+/* ======= Estado ======= */
+let UNITS = [];      // array de unidades
+let charts = { };    // guardará instâncias Chart.js
+let generalCharts = {};
+
+/* ======= Utilitários ======= */
+function computeTotals(unit){
+  let visitas=0, matriculas=0, faturamento=0;
+  unit.months.forEach(m=>{ visitas+=Number(m.visitas||0); matriculas+=Number(m.matriculas||0); faturamento+=Number(m.faturamento||0); });
+  return {visitas,matriculas,faturamento};
+}
+function loadData(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    try { UNITS = JSON.parse(raw); return; } catch(e){}
+  }
+  // fallback default
+  UNITS = JSON.parse(JSON.stringify(DEFAULT_UNITS));
+  saveData();
+}
+function saveData(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(UNITS));
+}
+
+/* ======= RENDER UI: abas (tabs) ======= */
+const tabsEl = document.getElementById('tabs');
+function buildTabs(){
+  tabsEl.innerHTML='';
+  const geralBtn = document.createElement('button'); geralBtn.className='tab'; geralBtn.innerText='Geral'; geralBtn.onclick=()=>showTab('geral');
+  tabsEl.appendChild(geralBtn);
+  UNITS.forEach(u=>{
+    const b=document.createElement('button'); b.className='tab'; b.innerText=u.key; b.onclick=()=>showTab(u.key);
+    tabsEl.appendChild(b);
+  });
+  // set first as active
+  Array.from(tabsEl.children).forEach(btn=>btn.classList.toggle('active', btn.innerText==='Geral'));
+}
+
+/* ======= Show Tab ======= */
+function showTab(key){
+  Array.from(tabsEl.children).forEach(btn=>btn.classList.toggle('active', btn.innerText === (key==='geral' ? 'Geral' : key)));
+  document.getElementById('page-geral').style.display = (key==='geral') ? 'block' : 'none';
+  UNITS.forEach(u=>{
+    const el = document.getElementById('page-'+u.key);
+    if(el) el.style.display = (key===u.key) ? 'block' : 'none';
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ======= SUMMARY TABLE (Geral) ======= */
+function renderSummary(){
+  const tbody = document.getElementById('summaryTable');
+  tbody.innerHTML='';
+  UNITS.forEach(u=>{
+    const t=computeTotals(u);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="text-align:left;padding-left:12px">${u.label}</td>
+      <td class="center"><input type="number" id="sum-v-${u.key}" value="${t.visitas}"></td>
+      <td class="center"><input type="number" id="sum-m-${u.key}" value="${t.matriculas}"></td>
+      <td class="center"><input type="number" id="sum-f-${u.key}" value="${t.faturamento}"></td>`;
+    tbody.appendChild(tr);
+    // keep inputs in sync but readonly (we prefer recalcular a partir dos meses)
+    ['v','m','f'].forEach(prefix=>{
+      const el = document.getElementById(`sum-${prefix}-${u.key}`);
+      // when user tweaks summary inputs, reflect proportionally in months (simple strategy: adjust first month)
+      el.addEventListener('change', ()=>{
+        // user changed totals: distribute difference into the last month (so totals match)
+        const newVal = Number(el.value) || 0;
+        const cur = computeTotals(u);
+        const diff = newVal - (prefix==='v'?cur.visitas: prefix==='m'?cur.matriculas:cur.faturamento);
+        if(diff!==0){
+          const last = u.months[u.months.length-1];
+          if(prefix==='v') last.visitas = Number(last.visitas||0) + diff;
+          if(prefix==='m') last.matriculas = Number(last.matriculas||0) + diff;
+          if(prefix==='f') last.faturamento = Number(last.faturamento||0) + diff;
+          saveData();
+          buildUnitPages(); // re-render unit page inputs and charts
+          renderSummary();
+          renderGeneralCharts();
+        }
+      });
+    });
+  });
+}
+
+/* ======= Chart helpers (Chart.js) ======= */
+function rgb(a,b,c,alpha=1){ return `rgba(${a},${b},${c},${alpha})`; }
+function createBarChart(ctx, labels, data, color1, color2, formatValue){
+  const cfg = {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: '',
+        data,
+        backgroundColor: labels.map((l,i)=>({}).backgroundColor),
+        borderRadius: 8,
+        barPercentage: 0.7
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            label: (ctx)=> formatValue ? formatValue(ctx.raw) : ctx.raw
+          },
+          backgroundColor: 'rgba(2,7,10,0.9)',
+          titleColor: '#00f0ff',
+          bodyColor: '#dff8fb',
+          displayColors:false
+        }
+      },
+      scales:{
+        x:{ ticks:{color:'rgba(160,250,255,0.7)'}, grid:{display:false} },
+        y:{ ticks:{color:'rgba(160,250,255,0.7)'}, grid:{color:'rgba(255,255,255,0.02)'} }
+      }
+    }
+  };
+  // custom gradient fill
+  const canvas = ctx.canvas;
+  const g = ctx.createLinearGradient(0,0,0,canvas.height);
+  g.addColorStop(0, color1);
+  g.addColorStop(1, color2 || color1);
+  cfg.data.datasets[0].backgroundColor = labels.map(()=>g);
+  return new Chart(ctx, cfg);
+}
+
+/* ======= General Charts ======= */
+function renderGeneralCharts(){
+  // destroy if exists
+  if(generalCharts.vis) generalCharts.vis.destroy();
+  if(generalCharts.mat) generalCharts.mat.destroy();
+  if(generalCharts.fat) generalCharts.fat.destroy();
+
+  const labels = UNITS.map(u=>u.key);
+  const totVis = UNITS.map(u=>computeTotals(u).visitas);
+  const totMat = UNITS.map(u=>computeTotals(u).matriculas);
+  const totFat = UNITS.map(u=>computeTotals(u).faturamento);
+
+  generalCharts.vis = createBarChart(
+    document.getElementById('genVisitas').getContext('2d'),
+    labels, totVis, 'rgba(0,240,255,0.95)', 'rgba(0,150,160,0.9)', v=>`${v} visitas`
+  );
+  generalCharts.mat = createBarChart(
+    document.getElementById('genMatriculas').getContext('2d'),
+    labels, totMat, 'rgba(0,255,179,0.95)', 'rgba(0,150,100,0.9)', v=>`${v} matrículas`
+  );
+  generalCharts.fat = createBarChart(
+    document.getElementById('genFaturamento').getContext('2d'),
+    labels, totFat, 'rgba(255,0,212,0.95)', 'rgba(140,10,120,0.9)', v=>`R$ ${v.toLocaleString('pt-BR')}`
+  );
+}
+
+/* ======= Build each unit page and attach handlers ======= */
+const unitsContainer = document.getElementById('units-container');
+
+function buildUnitPages(){
+  // clear existing charts so Chart.js instances are destroyed properly
+  Object.values(charts).forEach(c => { try{ c.destroy(); } catch(e){} });
+  charts = { };
+
+  unitsContainer.innerHTML = '';
+  UNITS.forEach((u, idx)=>{
+    const page = document.createElement('section');
+    page.id = 'page-'+u.key;
+    page.className = 'unit-page panel';
+    page.style.display = 'none';
+
+    // Create HTML: 3 charts on top, table below
+    page.innerHTML = `
+      <div class="unit-header">
+        <div class="unit-title">${u.label}</div>
+        <div class="muted">Edite os meses abaixo e clique em Salvar para atualizar o geral</div>
+      </div>
+      <div class="unit-top" style="margin-top:12px">
+        <div class="chart-card">
+          <h3>Comparativo de Visitas (mês a mês)</h3>
+          <canvas id="cv-vis-${u.key}"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Matrículas (mês a mês)</h3>
+          <canvas id="cv-mat-${u.key}"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Faturamento (R$) (mês a mês)</h3>
+          <canvas id="cv-fat-${u.key}"></canvas>
+        </div>
+      </div>
+
+      <div class="unit-bottom" style="margin-top:14px">
+        <div class="panel" style="padding:12px">
+          <h3 style="color:var(--accent);margin:0 0 10px 0">Tabela Mensal</h3>
+          <table style="width:100%">
+            <thead><tr><th>Mês</th><th>Visitas</th><th>Matrículas</th><th>Faturamento (R$)</th></tr></thead>
+            <tbody id="tbl-${u.key}"></tbody>
+          </table>
+          <div style="margin-top:12px;text-align:center">
+            <button class="btn positive" id="save-${u.key}">Salvar / Atualizar Geral</button>
+            <button class="btn" id="remove-${u.key}" title="Remover cidade" style="margin-left:8px">Remover Cidade</button>
+          </div>
+        </div>
+      </div>
+    `;
+    unitsContainer.appendChild(page);
+
+    // fill table rows with inputs
+    const tbody = document.getElementById('tbl-'+u.key);
+    tbody.innerHTML = '';
+    u.months.forEach((m, mi)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td style="text-align:left;padding-left:10px">${m.m}</td>
+        <td class="center"><input type="number" id="in-${u.key}-v-${mi}" value="${m.visitas}"></td>
+        <td class="center"><input type="number" id="in-${u.key}-m-${mi}" value="${m.matriculas}"></td>
+        <td class="center"><input type="number" id="in-${u.key}-f-${mi}" value="${m.faturamento}"></td>`;
+      tbody.appendChild(tr);
+    });
+
+    // attach save and remove handlers
+    document.getElementById('save-'+u.key).onclick = ()=>{
+      // read inputs into data model
+      u.months.forEach((m,mi)=>{
+        const v = Number(document.getElementById(`in-${u.key}-v-${mi}`).value) || 0;
+        const mat = Number(document.getElementById(`in-${u.key}-m-${mi}`).value) || 0;
+        const fat = Number(document.getElementById(`in-${u.key}-f-${mi}`).value) || 0;
+        m.visitas = v; m.matriculas = mat; m.faturamento = fat;
+      });
+      saveData();
+      renderSummary();
+      renderGeneralCharts();
+      buildUnitPages(); // re-render to ensure all inputs and charts reflect changes
+      showTab('geral');
+    };
+    document.getElementById('remove-'+u.key).onclick = ()=>{
+      if(!confirm(`Remover a cidade ${u.label}? Esta ação não pode ser desfeita.`)) return;
+      UNITS = UNITS.filter(x=>x.key!==u.key);
+      saveData();
+      init(); // rebuild everything
+    };
+
+    // create charts for this unit
+    const labels = u.months.map(m=>m.m);
+    const vis = u.months.map(m=>m.visitas);
+    const mat = u.months.map(m=>m.matriculas);
+    const fat = u.months.map(m=>m.faturamento);
+
+    charts['vis-'+u.key] = createBarChart(
+      document.getElementById('cv-vis-'+u.key).getContext('2d'),
+      labels, vis, 'rgba(0,240,255,0.95)', 'rgba(0,130,140,0.85)', v=>`${v}`
+    );
+    charts['mat-'+u.key] = createBarChart(
+      document.getElementById('cv-mat-'+u.key).getContext('2d'),
+      labels, mat, 'rgba(0,255,179,0.95)', 'rgba(0,150,120,0.85)', v=>`${v}`
+    );
+    charts['fat-'+u.key] = createBarChart(
+      document.getElementById('cv-fat-'+u.key).getContext('2d'),
+      labels, fat, 'rgba(255,0,212,0.95)', 'rgba(140,10,120,0.85)', v=>`R$ ${v.toLocaleString('pt-BR')}`
+    );
+  });
+}
+
+/* ======= ADD / REMOVE City & Month ======= */
+document.getElementById('addCityBtn').onclick = ()=>{
+  openModal('Adicionar Cidade', 'Informe uma chave (ex: NOVA) e o label completo (ex: NOVA-PE). A chave será usada nas abas.', 'NOVA-PE', 'NOVA', (label,key)=>{
+    // check key uniqueness
+    if(!key || !/^[A-Z0-9_-]+$/.test(key)) { alert('Chave inválida: use letras maiúsculas/números/underscore/hífen'); return false; }
+    if(UNITS.find(u=>u.key===key)){ alert('Já existe uma cidade com essa chave.'); return false; }
+    const months = UNITS[0].months.map(m=>({ m:m.m, visitas:0, matriculas:0, faturamento:0 }));
+    UNITS.push({ key, label, months });
+    saveData();
+    init();
+    return true;
+  });
+};
+document.getElementById('addMonthBtn').onclick = ()=>{
+  openModal('Adicionar Mês', 'Informe o nome do mês (ex: JANEIRO). Ele será adicionado ao final das tabelas.', 'JANEIRO', 'JANEIRO', (label)=>{
+    if(!label) { alert('Nome de mês inválido'); return false; }
+    // add month to all units
+    UNITS.forEach(u=>{
+      u.months.push({ m: label.toUpperCase(), visitas:0, matriculas:0, faturamento:0 });
+    });
+    saveData();
+    init();
+    return true;
+  }, false);
+};
+document.getElementById('resetBtn').onclick = ()=>{
+  if(confirm('Resetar todos os dados para o estado inicial?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    loadData();
+    init();
+  }
+};
+
+/* ======= Modal utilities ======= */
+const modalBack = document.getElementById('modalBack');
+const modalTitle = document.getElementById('modalTitle');
+const modalInputName = document.getElementById('modalInputName');
+const modalInputKey = document.getElementById('modalInputKey');
+const modalOk = document.getElementById('modalOk');
+const modalCancel = document.getElementById('modalCancel');
+const modalNote = document.getElementById('modalNote');
+
+function openModal(title, note='', exampleName='', exampleKey='', onOk=null, showKey=true){
+  modalTitle.innerText = title;
+  modalNote.innerText = note;
+  modalInputName.value = exampleName || '';
+  modalInputKey.value = exampleKey || '';
+  modalInputKey.style.display = showKey ? 'inline-block' : 'none';
+  modalBack.style.display = 'flex';
+  modalInputName.focus();
+
+  function clean(){ modalBack.style.display='none'; modalOk.onclick=null; modalCancel.onclick=null; }
+  modalCancel.onclick = ()=> clean();
+  modalOk.onclick = ()=>{
+    const name = modalInputName.value.trim();
+    const key = modalInputKey.value.trim().toUpperCase();
+    const ok = onOk ? onOk(name, key) : true;
+    if(ok) clean();
+  };
+}
+document.getElementById('modalCancel').onclick = ()=> modalBack.style.display='none';
+
+/* ======= INIT ======= */
+function init(){
+  loadData();
+  buildTabs();
+  buildUnitPages();
+  renderSummary();
+  renderGeneralCharts();
+  // show geral initially
+  showTab('geral');
+}
+
+/* ======= Button: Atualizar tudo rapidamente (recalcula e salva) ======= */
+document.getElementById('updateAllBtn').onclick = ()=>{
+  // read unit inputs (in case user updated directly in unit pages without saving)
+  UNITS.forEach(u=>{
+    const page = document.getElementById('page-'+u.key);
+    if(!page) return;
+    u.months.forEach((m,mi)=>{
+      const inV = document.getElementById(`in-${u.key}-v-${mi}`);
+      const inM = document.getElementById(`in-${u.key}-m-${mi}`);
+      const inF = document.getElementById(`in-${u.key}-f-${mi}`);
+      if(inV) m.visitas = Number(inV.value) || 0;
+      if(inM) m.matriculas = Number(inM.value) || 0;
+      if(inF) m.faturamento = Number(inF.value) || 0;
+    });
+  });
+  saveData();
+  buildUnitPages();
+  renderSummary();
+  renderGeneralCharts();
+  alert('Gráficos atualizados com base nos meses.');
+};
+
+/* ======= Inicialização final ======= */
+init();
+
+</script>
+</body>
+</html>
